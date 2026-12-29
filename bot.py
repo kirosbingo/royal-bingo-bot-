@@ -6,7 +6,8 @@ import sqlite3
 import telebot
 from telebot.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 
-API_TOKEN = "9066988956:AAE2FTu-Zu9WO5Kbd1f4W-4DCjHFQuFyELU"
+API_TOKEN = "9066988956:AAEIMNCDw88NjMNfSYFuAGSeylGiKdAJ-VU"
+
 ADMIN_ID = 5671990652
 TELEBIRR_NUMBER = "0906972450"
 CBE_ACCOUNT_NUMBER = "1000528271085"
