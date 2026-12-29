@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Royal Bingo ET</title>
-  <script src="https://telegram.org"></script>
   <style>
     body { font-family: sans-serif; background: #121212; color: #fff; text-align: center; padding: 15px; margin: 0; }
     h1 { color: #ffd700; margin-bottom: 5px; }
@@ -27,8 +26,9 @@
   <button onclick="generateCard()">🔄 አዲስ ካርቴላ</button>
 
   <script>
-    const tg = window.Telegram.WebApp;
-    tg.expand();
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.expand();
+    }
     const params = new URLSearchParams(window.location.search);
     const uid = params.get("user_id") || "እንግዳ";
     document.getElementById("userInfo").innerText = "ተጫዋች ID: " + uid;
