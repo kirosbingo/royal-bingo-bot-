@@ -10,7 +10,7 @@ ADMIN_ID = 5671990652
 TELEBIRR_NUMBER = "0906972450"
 CBE_ACCOUNT_NUMBER = "1000528271085"
 ACCOUNT_NAME = "ኪሮስ ባየ
-WEB_APP_URL = " + https:// + kirosbingo.github.io + /royal-bingo-bot-/ + "
+WEB_APP_URL = "https://github.io"
 
 bot = telebot.TeleBot(API_TOKEN)
 
