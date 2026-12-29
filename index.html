@@ -5,42 +5,131 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Royal Bingo ET</title>
   <style>
-    body { font-family: sans-serif; background: #121212; color: #fff; text-align: center; padding: 15px; margin: 0; }
-    h1 { color: #ffd700; margin-bottom: 5px; }
-    .info { background: #1e1e1e; padding: 10px; border-radius: 10px; margin-bottom: 15px; font-size: 14px; }
-    .called-box { font-size: 28px; font-weight: bold; color: #00e676; margin: 10px 0; }
-    .board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 340px; margin: 0 auto 20px; }
-    .header { background: #ffd700; color: #000; font-weight: bold; padding: 10px 0; border-radius: 6px; }
-    .cell { background: #2c2c2c; padding: 14px 0; border-radius: 6px; font-size: 18px; font-weight: bold; cursor: pointer; user-select: none; }
+    * { box-sizing: border-box; font-family: sans-serif; }
+    body { background: #0f1115; color: #fff; text-align: center; padding: 12px; margin: 0; }
+    h1 { color: #ffd700; margin: 5px 0; font-size: 24px; }
+    .sub-bar { background: #1c1f26; padding: 8px; border-radius: 8px; margin-bottom: 12px; font-size: 13px; color: #ccc; display: flex; justify-content: space-around; }
+    .card-box { background: #181b22; padding: 14px; border-radius: 12px; margin-bottom: 12px; border: 1px solid #2a2e39; }
+    .bet-btns { display: flex; justify-content: center; gap: 10px; margin: 10px 0; }
+    .bet-btn { background: #262b36; color: #fff; border: 2px solid #3a4152; padding: 10px 18px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
+    .bet-btn.active { background: #ffd700; color: #000; border-color: #ffd700; }
+    .cartela-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-height: 220px; overflow-y: auto; padding: 6px; background: #12141a; border-radius: 8px; margin-top: 10px; }
+    .cartela-num { background: #262b36; padding: 10px 0; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; }
+    .cartela-num.selected { background: #00c853; color: #fff; }
+    .called-panel { display: flex; justify-content: space-between; align-items: center; background: #1c1f26; padding: 10px 14px; border-radius: 10px; margin-bottom: 10px; }
+    .current-ball { font-size: 26px; font-weight: bold; color: #00e676; }
+    .history-balls { font-size: 12px; color: #aaa; max-width: 55%; text-align: right; }
+    .board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 340px; margin: 0 auto 14px; }
+    .header { background: #ffd700; color: #000; font-weight: bold; padding: 10px 0; border-radius: 6px; font-size: 18px; }
+    .cell { background: #262b36; padding: 14px 0; border-radius: 6px; font-size: 18px; font-weight: bold; cursor: pointer; user-select: none; }
     .cell.marked { background: #00c853; color: #fff; }
     .cell.free { background: #ff9100; color: #000; }
-    button { background: #ffd700; color: #000; border: none; padding: 12px 24px; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; margin: 5px; }
+    .action-btn { background: #ffd700; color: #000; border: none; padding: 13px 20px; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; margin: 4px; width: 46%; }
+    .bingo-btn { background: #00e676; color: #000; width: 95%; font-size: 20px; padding: 14px; margin-top: 8px; }
+    .hidden { display: none; }
+    #statusMsg { margin-top: 10px; font-weight: bold; font-size: 15px; min-height: 22px; }
   </style>
 </head>
 <body>
   <h1>👑 Royal Bingo ET</h1>
-  <div class="info" id="userInfo">ካርቴላዎ ተዘጋጅቷል!</div>
-  <div class="called-box" id="calledNumber">ቁጥር ይጠሩ 👇</div>
-  <div class="board" id="board"></div>
-  <button onclick="callNextNumber()">🎱 ቀጣይ ቁጥር ጥራ</button>
-  <button onclick="generateCard()">🔄 አዲስ ካርቴላ</button>
+  <div class="sub-bar">
+    <span id="uidDisplay">ID: ---</span>
+    <span id="betDisplay">መደብ: 10 ብር</span>
+    <span id="cartelaDisplay">ካርቴላ: #1</span>
+  </div>
+
+  <div id="setupScreen" class="card-box">
+    <h3>1. የውርርድ መጠን ይምረጡ</h3>
+    <div class="bet-btns">
+      <button class="bet-btn active" onclick="selectBet(10, this)">10 ብር</button>
+      <button class="bet-btn" onclick="selectBet(20, this)">20 ብር</button>
+      <button class="bet-btn" onclick="selectBet(50, this)">50 ብር</button>
+    </div>
+
+    <h3>2. የካርቴላ ቁጥር ይምረጡ (1 - 100)</h3>
+    <div class="cartela-grid" id="cartelaGrid"></div>
+
+    <button class="action-btn bingo-btn" style="margin-top: 15px;" onclick="startGame()">🚀 ጨዋታውን ጀምር</button>
+  </div>
+
+  <div id="gameScreen" class="hidden">
+    <div class="called-panel">
+      <div>
+        <div style="font-size:11px; color:#aaa;">የተጠራ ቁጥር</div>
+        <div class="current-ball" id="calledNumber">--</div>
+      </div>
+      <div class="history-balls" id="historyBalls">የተጠሩ: የለም</div>
+    </div>
+
+    <div class="board" id="board"></div>
+
+    <div>
+      <button class="action-btn" onclick="callNextNumber()">🎱 ቁጥር ጥራ</button>
+      <button class="action-btn" style="background:#3a4152; color:#fff;" onclick="backToMenu()">🔙 ካርቴላ ቀይር</button>
+    </div>
+    <button class="action-btn bingo-btn" onclick="checkBingo()">🎉 BINGO! (አሸንፌያለሁ)</button>
+    <div id="statusMsg"></div>
+  </div>
 
   <script>
-    if (window.Telegram && window.Telegram.WebApp) {
-      window.Telegram.WebApp.expand();
-    }
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) tg.expand();
+
     const params = new URLSearchParams(window.location.search);
-    const uid = params.get("user_id") || "እንግዳ";
-    document.getElementById("userInfo").innerText = "ተጫዋች ID: " + uid;
+    const uid = params.get("user_id") || "5671990652";
+    document.getElementById("uidDisplay").innerText = "ID: " + uid;
 
+    let selectedBet = 10;
+    let selectedCartela = 1;
     let pool = [];
-    function resetPool() {
-      pool = Array.from({length: 75}, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+    let calledSet = new Set();
+    let historyList = [];
+    let markedGrid = [];
+
+    const cGrid = document.getElementById("cartelaGrid");
+    for (let i = 1; i <= 100; i++) {
+      const btn = document.createElement("div");
+      btn.className = "cartela-num" + (i === 1 ? " selected" : "");
+      btn.innerText = "#" + i;
+      btn.onclick = () => {
+        document.querySelectorAll(".cartela-num").forEach(el => el.classList.remove("selected"));
+        btn.classList.add("selected");
+        selectedCartela = i;
+        document.getElementById("cartelaDisplay").innerText = "ካርቴላ: #" + i;
+      };
+      cGrid.appendChild(btn);
     }
 
-    function generateCard() {
-      resetPool();
-      document.getElementById("calledNumber").innerText = "ቁጥር ይጠሩ 👇";
+    function selectBet(amount, el) {
+      selectedBet = amount;
+      document.querySelectorAll(".bet-btn").forEach(b => b.classList.remove("active"));
+      el.classList.add("active");
+      document.getElementById("betDisplay").innerText = "መደብ: " + amount + " ብር";
+    }
+
+    function seededRandom(seed) {
+      let x = Math.sin(seed) * 10000;
+      return x - Math.floor(x);
+    }
+
+    function startGame() {
+      document.getElementById("setupScreen").classList.add("hidden");
+      document.getElementById("gameScreen").classList.remove("hidden");
+      document.getElementById("statusMsg").innerText = "";
+      calledSet.clear();
+      historyList = [];
+      document.getElementById("calledNumber").innerText = "--";
+      document.getElementById("historyBalls").innerText = "የተጠሩ: የለም";
+      pool = Array.from({length: 75}, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+      buildBoard(selectedCartela);
+    }
+
+    function backToMenu() {
+      document.getElementById("gameScreen").classList.add("hidden");
+      document.getElementById("setupScreen").classList.remove("hidden");
+    }
+
+    function buildBoard(cartelaId) {
       const board = document.getElementById("board");
       board.innerHTML = "";
       ["B", "I", "N", "G", "O"].forEach(l => {
@@ -50,10 +139,18 @@
         board.appendChild(h);
       });
 
+      let seed = cartelaId * 97;
       const cols = [0, 1, 2, 3, 4].map(c => {
-        let nums = Array.from({length: 15}, (_, i) => c * 15 + i + 1).sort(() => Math.random() - 0.5);
+        let nums = Array.from({length: 15}, (_, i) => c * 15 + i + 1);
+        for (let i = nums.length - 1; i > 0; i--) {
+          seed++;
+          const j = Math.floor(seededRandom(seed) * (i + 1));
+          [nums[i], nums[j]] = [nums[j], nums[i]];
+        }
         return nums.slice(0, 5);
       });
+
+      markedGrid = Array.from({length: 5}, () => Array(5).fill(false));
 
       for (let r = 0; r < 5; r++) {
         for (let c = 0; c < 5; c++) {
@@ -61,10 +158,20 @@
           if (r === 2 && c === 2) {
             cell.className = "cell free marked";
             cell.innerText = "FREE";
+            markedGrid[r][c] = true;
           } else {
+            const val = cols[c][r];
             cell.className = "cell";
-            cell.innerText = cols[c][r];
-            cell.onclick = () => cell.classList.toggle("marked");
+            cell.innerText = val;
+            cell.onclick = () => {
+              if (!calledSet.has(val)) {
+                showStatus("⚠️ ቁጥር " + val + " ገና አልተጠራም!", "#ff5252");
+                return;
+              }
+              markedGrid[r][c] = !markedGrid[r][c];
+              cell.classList.toggle("marked");
+              showStatus("", "#fff");
+            };
           }
           board.appendChild(cell);
         }
@@ -72,14 +179,50 @@
     }
 
     function callNextNumber() {
-      if (pool.length === 0) return alert("ሁሉም ቁጥሮች ተጠርተዋል!");
+      if (pool.length === 0) {
+        showStatus("ሁሉም 75 ቁጥሮች ተጠርተዋል!", "#ffd700");
+        return;
+      }
       const n = pool.pop();
+      calledSet.add(n);
       const letters = ["B", "I", "N", "G", "O"];
-      const letter = letters[Math.floor((n - 1) / 15)];
-      document.getElementById("calledNumber").innerText = `የተጠራው: ${letter}-${n}`;
+      const label = letters[Math.floor((n - 1) / 15)] + "-" + n;
+      document.getElementById("calledNumber").innerText = label;
+      historyList.unshift(label);
+      document.getElementById("historyBalls").innerText = "የተጠሩ: " + historyList.slice(0, 5).join(", ");
     }
 
-    generateCard();
+    function checkBingo() {
+      let won = false;
+      for (let i = 0; i < 5; i++) {
+        if (markedGrid[i].every(v => v)) won = true;
+        if ([0, 1, 2, 3, 4].every(r => markedGrid[r][i])) won = true;
+      }
+      if ([0, 1, 2, 3, 4].every(i => markedGrid[i][i])) won = true;
+      if ([0, 1, 2, 3, 4].every(i => markedGrid[i][4 - i])) won = true;
+
+      if (won) {
+        const prize = selectedBet * 2;
+        showStatus(`🎉 እንኳን ደስ አለዎት! ${prize} ብር አሸንፈዋል!`, "#00e676");
+        if (tg) {
+          tg.sendData(JSON.stringify({
+            action: "bingo_win",
+            cartela: selectedCartela,
+            bet: selectedBet,
+            prize: prize
+          }));
+        }
+      } else {
+        showStatus("❌ ገና ቢንጎ አልሞሉም! 5 ቁጥሮችን በቀጥታ መስመር ይሙሉ።", "#ff5252");
+      }
+    }
+
+    function showStatus(msg, color) {
+      const el = document.getElementById("statusMsg");
+      el.style.color = color;
+      el.innerText = msg;
+    }
   </script>
 </body>
 </html>
+
