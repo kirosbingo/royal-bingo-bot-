@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Royal Bingo ET</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    body { font-family: sans-serif; background: #121212; color: #fff; text-align: center; padding: 15px; margin: 0; }
+    h1 { color: #ffd700; margin-bottom: 5px; }
+    .info { background: #1e1e1e; padding: 10px; border-radius: 10px; margin-bottom: 15px; font-size: 14px; }
+    .called-box { font-size: 28px; font-weight: bold; color: #00e676; margin: 10px 0; }
+    .board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 340px; margin: 0 auto 20px; }
+    .header { background: #ffd700; color: #000; font-weight: bold; padding: 10px 0; border-radius: 6px; }
+    .cell { background: #2c2c2c; padding: 14px 0; border-radius: 6px; font-size: 18px; font-weight: bold; cursor: pointer; user-select: none; }
+    .cell.marked { background: #00c853; color: #fff; }
+    .cell.free { background: #ff9100; color: #000; }
+    button { background: #ffd700; color: #000; border: none; padding: 12px 24px; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; margin: 5px; }
+  </style>
+</head>
+<body>
+  <h1>👑 Royal Bingo ET</h1>
+  <div class="info" id="userInfo">ካርቴላዎ ተዘጋጅቷል!</div>
+  <div class="called-box" id="calledNumber">ቁጥር ይጠሩ 👇</div>
+  <div class="board" id="board"></div>
+  <button onclick="callNextNumber()">🎱 ቀጣይ ቁጥር ጥራ</button>
+  <button onclick="generateCard()">🔄 አዲስ ካርቴላ</button>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+    const params = new URLSearchParams(window.location.search);
+    const uid = params.get("user_id") || "እንግዳ";
+    document.getElementById("userInfo").innerText = "ተጫዋች ID: " + uid;
+
+    let pool = [];
+    function resetPool() {
+      pool = Array.from({length: 75}, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+    }
+
+    function generateCard() {
+      resetPool();
+      document.getElementById("calledNumber").innerText = "ቁጥር ይጠሩ 👇";
+      const board = document.getElementById("board");
+      board.innerHTML = "";
+      ["B", "I", "N", "G", "O"].forEach(l => {
+        const h = document.createElement("div");
+        h.className = "header";
+        h.innerText = l;
+        board.appendChild(h);
+      });
+
+      const cols = [0, 1, 2, 3, 4].map(c => {
+        let nums = Array.from({length: 15}, (_, i) => c * 15 + i + 1).sort(() => Math.random() - 0.5);
+        return nums.slice(0, 5);
+      });
+
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const cell = document.createElement("div");
+          if (r === 2 && c === 2) {
+            cell.className = "cell free marked";
+            cell.innerText = "FREE";
+          } else {
+            cell.className = "cell";
+            cell.innerText = cols[c][r];
+            cell.onclick = () => cell.classList.toggle("marked");
+          }
+          board.appendChild(cell);
+        }
+      }
+    }
+
+    function callNextNumber() {
+      if (pool.length === 0) return alert("ሁሉም ቁጥሮች ተጠርተዋል!");
+      const n = pool.pop();
+      const letters = ["B", "I", "N", "G", "O"];
+      const letter = letters[Math.floor((n - 1) / 15)];
+      document.getElementById("calledNumber").innerText = `የተጠራው: ${letter}-${n}`;
+    }
+
+    generateCard();
+  </script>
+</body>
+</html>
