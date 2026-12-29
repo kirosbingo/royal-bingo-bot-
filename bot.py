@@ -9,8 +9,8 @@ API_TOKEN = "9066988956:AAE2FTu-Zu9WO5Kbd1f4W-4DCjHFQuFyELU"
 ADMIN_ID = 5671990652
 TELEBIRR_NUMBER = "0906972450"
 CBE_ACCOUNT_NUMBER = "1000528271085"
-ACCOUNT_NAME = "ኪሮስ ባየ
-WEB_APP_URL = "https://github.io"
+ACCOUNT_NAME = "ኪሮስ ባየ"
+WEB_APP_URL = "https://" + "kirosbingo.github.io" + "/royal-bingo-bot-/"
 
 bot = telebot.TeleBot(API_TOKEN)
 
@@ -102,7 +102,13 @@ def handle(m):
             bot.register_next_step_handler(msg, process_withdraw)
 
     elif m.text == "🎁 ጓደኛ ይጋብዙ":
-        bot.send_message(m.chat.id, f"🔗 መጋበዣ ሊንክዎ፦\n<code>https://t.me{uid}</code>", parse_mode="HTML")
+        bot.send_message(m.chat.id, f"🔗 መጋበዣ ሊንክዎ፦\n<code>https://t.me{bot.get_me().username}?start={uid}</code>", parse_mode="HTML")
+
+def process_withdraw(m):
+    uid = m.from_user.id
+    name = m.from_user.first_name
+    bot.send_message(m.chat.id, "✅ የወጪ ጥያቄዎ ተልኳል! በጥቂት ደቂቃዎች ውስጥ ይፈጸምልዎታል።")
+    bot.send_message(ADMIN_ID, f"💸 <b>አዲስ የወጪ ጥያቄ</b>\n\n👤 ተጫዋች፦ {name} (<code>{uid}</code>)\n📝 ዝርዝር፦ {m.text}", parse_mode="HTML")
 
 @bot.callback_query_handler(func=lambda call: call.data.startswith("pay_"))
 def show_payment_info(call):
@@ -131,36 +137,25 @@ def forward_receipt_to_admin(m, method):
     bot.send_message(m.chat.id, "✅ የክፍያ መረጃዎ ተልኳል! አድሚኑ እንዳረጋገጠ ሂሳብዎ ላይ ይገባል።")
     bot.send_message(
         ADMIN_ID,
-        f"🔔 <b>አዲስ የገቢ ጥያቄ!</b>\n\n"
+        f"💰 <b>አዲስ የገቢ መረጃ ({method})</b>\n\n"
         f"👤 ተጫዋች፦ {name} (<code>{uid}</code>)\n"
-        f"💳 መንገድ፦ {method}\n"
-        f"📝 መልእክት/ደረሰኝ፦ <code>{m.text}</code>\n\n"
-        f"ለማጽደቅ ይህንን ይላኩ፦ <code>/add {uid} መጠን</code>",
+        f"📝 መልእክት፦ {m.text}\n\n"
+        f"ለማጽደቅ፦ <code>/add {uid} መጠን</code>",
         parse_mode="HTML"
     )
 
-def process_withdraw(m):
-    uid = m.from_user.id
-    name = m.from_user.first_name
-    bot.send_message(m.chat.id, "✅ የወጪ ጥያቄዎ ለአድሚን ተልኳል። በጥቂት ደቂቃዎች ውስጥ ይላክልዎታል።")
-    bot.send_message(
-        ADMIN_ID,
-        f"💸 <b>የወጪ ጥያቄ (Withdraw)!</b>\n\n"
-        f"👤 ተጫዋች፦ {name} (<code>{uid}</code>)\n"
-        f"📝 ዝርዝር፦ {m.text}",
-        parse_mode="HTML"
-    )
-
-class KeepAlive(BaseHTTPRequestHandler):
+class HealthCheckHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
         self.end_headers()
-        self.wfile.write(b"Royal Bingo ET Bot is running 24/7!")
+        self.wfile.write(b"Royal Bingo Bot is running!")
 
-def run_web():
-    port = int(os.environ.get("PORT", 8080))
-    HTTPServer(("0.0.0.0", port), KeepAlive).serve_forever()
+def run_server():
+    port = int(os.environ.get("PORT", 10000))
+    server = HTTPServer(("0.0.0.0", port), HealthCheckHandler)
+    server.serve_forever()
 
-threading.Thread(target=run_web, daemon=True).start()
-print("Royal Bingo ET ቦት 24/7 ስራ ጀምሯል...")
-bot.infinity_polling()
+if __name__ == "__main__":
+    threading.Thread(target=run_server, daemon=True).start()
+    bot.infinity_polling()
+
