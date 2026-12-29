@@ -1,4 +1,5 @@
 import os
+import json
 import threading
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import sqlite3
@@ -47,7 +48,8 @@ def start(m):
     bot.send_message(
         m.chat.id,
         f"👑 <b>እንኳን ወደ Royal Bingo ET በደህና መጡ፣ {name}!</b>\n\n"
-        f"💵 ቀሪ ሂሳብዎ፦ <b>{bal:.2f} ብር</b>",
+        f"💵 ቀሪ ሂሳብዎ፦ <b>{bal:.2f} ብር</b>\n"
+        f"🎯 ጨዋታ ለመጀመር <b>ቢንጎ ይጫወቱ</b> የሚለውን ይጫኑ።",
         parse_mode="HTML",
         reply_markup=main_menu()
     )
@@ -67,6 +69,27 @@ def admin_add_balance(m):
     except Exception:
         bot.send_message(m.chat.id, "❌ አጠቃቀም፦ <code>/add የተጫዋች_ID መጠን</code>", parse_mode="HTML")
 
+@bot.message_handler(content_types=['web_app_data'])
+def handle_web_app_data(m):
+    uid = m.from_user.id
+    try:
+        data = json.loads(m.web_app_data.data)
+        if data.get("action") == "bingo_win":
+            prize = float(data.get("prize", 0))
+            cartela = data.get("cartela", 1)
+            update_balance(uid, prize)
+            bal, _ = get_user(uid)
+            bot.send_message(
+                m.chat.id,
+                f"🏆 <b>BINGO አሸናፊ!</b>\n\n"
+                f"🎫 ካርቴላ፦ <b>#{cartela}</b>\n"
+                f"💰 የተገኘ ሽልማት፦ <b>{prize:.2f} ብር</b>\n"
+                f"💵 አዲስ ቀሪ ሂሳብ፦ <b>{bal:.2f} ብር</b>",
+                parse_mode="HTML"
+            )
+    except Exception as e:
+        print("WebApp Data Error:", e)
+
 @bot.message_handler(func=lambda m: True)
 def handle(m):
     uid = m.from_user.id
@@ -75,7 +98,7 @@ def handle(m):
     if m.text == "🎱 ቢንጎ ይጫወቱ (Play)":
         ikb = InlineKeyboardMarkup()
         ikb.add(InlineKeyboardButton("🚀 ጨዋታውን ክፈት", web_app=WebAppInfo(url=f"{WEB_APP_URL}?user_id={uid}")))
-        bot.send_message(m.chat.id, "ካርቴላ ለመምረጥ ከታች ያለውን ይጫኑ፦", reply_markup=ikb)
+        bot.send_message(m.chat.id, "መደብ እና ካርቴላ ለመምረጥ ከታች ያለውን ይጫኑ፦", reply_markup=ikb)
 
     elif m.text == "💰 ቀሪ ሂሳብ":
         bot.send_message(
@@ -158,4 +181,3 @@ def run_server():
 if __name__ == "__main__":
     threading.Thread(target=run_server, daemon=True).start()
     bot.infinity_polling()
-
