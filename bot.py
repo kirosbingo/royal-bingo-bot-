@@ -1,3 +1,4 @@
+
 import os
 import re
 import time
@@ -12,9 +13,6 @@ import telebot
 from telebot.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
-if not BOT_TOKEN:
-    print("ERROR: BOT_TOKEN በ Render Environment ውስጥ አልገባም!")
-
 ADMIN_ID = 5671990652
 TELEBIRR_PHONE = "0906972450"
 RECEIVER_NAMES = ["kiros baye", "ኪሮስ ባየ", "kiros"]
@@ -66,19 +64,14 @@ def verify_telebirr_receipt(tid):
         res = requests.get(url, headers=headers, timeout=15)
         if res.status_code != 200:
             return None, "ደረሰኙ አልተገኘም (Invalid Receipt Link)።"
-        
         soup = BeautifulSoup(res.text, "html.parser")
         text = soup.get_text(" ", strip=True).lower()
-
         if not any(name in text for name in RECEIVER_NAMES):
             return None, "ደረሰኙ ወደ ኪሮስ ባየ (0906972450) አልተላከም!"
-
         amount_match = re.search(r"(\d+\.\d{2})\s*(?:birr|etb)", text, re.IGNORECASE)
         if not amount_match:
             return None, "የብሩን መጠን ከደረሰኙ ላይ ማንበብ አልተቻለም።"
-        
-        amount = float(amount_match.group(1))
-        return amount, "Success"
+        return float(amount_match.group(1)), "Success"
     except Exception:
         return None, "የቴሌብር ሰርቨር መልስ አልሰጠም፣ ትንሽ ቆይተው ይሞክሩ።"
 
@@ -133,16 +126,13 @@ def api_join():
     user_id = int(data.get("user_id"))
     bet = float(data.get("bet"))
     card_id = int(data.get("card_id"))
-
     if game_state["status"] != "waiting":
         return jsonify({"ok": False, "msg": "ጨዋታው ተጀምሯል! የሚቀጥለውን ዙር ይጠብቁ።"})
     if user_id in game_state["players"]:
         return jsonify({"ok": False, "msg": "ቀድመው ካርቴላ መርጠዋል!"})
-    
     bal = get_balance(user_id)
     if bal < bet:
         return jsonify({"ok": False, "msg": "በቂ ቀሪ ሂሳብ የለዎትም! መጀመሪያ ገንዘብ ያስገቡ።"})
-    
     update_balance(user_id, -bet)
     game_state["players"][user_id] = {"card": card_id, "bet": bet}
     return jsonify({"ok": True, "balance": get_balance(user_id)})
@@ -236,7 +226,6 @@ def handle_all_messages(msg):
     if tid_match:
         tid = tid_match.group(1).upper()
         wait_msg = bot.reply_to(msg, f"🔍 የTelebirr ደረሰኝ እየተመረመረ ነው (TID: `{tid}`)...", parse_mode="Markdown")
-
         conn = sqlite3.connect("bingo.db")
         c = conn.cursor()
         c.execute("SELECT tid FROM used_tids WHERE tid = ?", (tid,))
@@ -244,7 +233,6 @@ def handle_all_messages(msg):
             conn.close()
             bot.edit_message_text("❌ ይህ ደረሰኝ (TID) ከዚህ በፊት ጥቅም ላይ ውሏል!", msg.chat.id, wait_msg.message_id)
             return
-
         amount, status = verify_telebirr_receipt(tid)
         if amount:
             c.execute("INSERT INTO used_tids (tid, user_id, amount) VALUES (?, ?, ?)", (tid, msg.from_user.id, amount))
@@ -270,6 +258,12 @@ def handle_all_messages(msg):
 def home():
     return "Royal Bingo ET Server is Running!"
 
-def run_web():
-    port = int(os.environ.get("PORT", 10000))
+def run_bot():
+    while True:
+        try:
+            bot.remove_webhook()
+            time.sleep(2)
+            bot.infinity_polling(timeout=30, long_polling_timeout=20)
+        except Exception as e:
+            print("Bot polling error, retrying in 5s:", e)
 
