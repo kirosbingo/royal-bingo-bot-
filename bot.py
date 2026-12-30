@@ -1,4 +1,3 @@
-
 import os
 import re
 import time
@@ -12,19 +11,19 @@ from flask_cors import CORS
 import telebot
 from telebot.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 
-# ================= 1. የእርስዎ መረጃዎች =================
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "የቦትዎን_TOKEN_እዚህ_ያስገቡ")
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
+if not BOT_TOKEN:
+    print("ERROR: BOT_TOKEN በ Render Environment ውስጥ አልገባም!")
+
 ADMIN_ID = 5671990652
 TELEBIRR_PHONE = "0906972450"
 RECEIVER_NAMES = ["kiros baye", "ኪሮስ ባየ", "kiros"]
 WEB_APP_URL = "https://vercel.app"
-# ========================================================
 
 bot = telebot.TeleBot(BOT_TOKEN)
 app = Flask(__name__)
 CORS(app)
 
-# ================= 2. ዳታቤዝ (Database) =================
 def init_db():
     conn = sqlite3.connect("bingo.db", check_same_thread=False)
     c = conn.cursor()
@@ -60,7 +59,6 @@ def update_balance(user_id, amount):
     conn.commit()
     conn.close()
 
-# ================= 3. አውቶማቲክ የቴሌብር ደረሰኝ ማረጋገጫ =================
 def verify_telebirr_receipt(tid):
     url = f"https://ethiotelecom.et{tid}"
     try:
@@ -84,7 +82,6 @@ def verify_telebirr_receipt(tid):
     except Exception:
         return None, "የቴሌብር ሰርቨር መልስ አልሰጠም፣ ትንሽ ቆይተው ይሞክሩ።"
 
-# ================= 4. የጋራ ጨዋታ እና የሰዓት መቁጠሪያ (Multiplayer Room) =================
 game_state = {
     "status": "waiting",
     "timer": 40,
@@ -170,7 +167,6 @@ def api_win():
         return jsonify({"ok": True, "prize": prize})
     return jsonify({"ok": False})
 
-# ================= 5. የቴሌግራም ቦት ትዕዛዞች =================
 def main_menu():
     markup = ReplyKeyboardMarkup(resize_keyboard=True)
     markup.row(KeyboardButton("🎱 ቢንጎ ይጫወቱ (Play)"))
@@ -265,3 +261,15 @@ def handle_all_messages(msg):
                 wait_msg.message_id,
                 parse_mode="Markdown"
             )
+            bot.send_message(ADMIN_ID, f"💰 አዲስ አውቶማቲክ ክፍያ፦ {amount:.2f} ETB ከ {msg.from_user.first_name} (TID: {tid})")
+        else:
+            conn.close()
+            bot.edit_message_text(f"❌ ማረጋገጥ አልተቻለም፦ {status}", msg.chat.id, wait_msg.message_id)
+
+@app.route("/")
+def home():
+    return "Royal Bingo ET Server is Running!"
+
+def run_web():
+    port = int(os.environ.get("PORT", 10000))
+
