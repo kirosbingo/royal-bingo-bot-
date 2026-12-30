@@ -54,9 +54,9 @@
 
   <script>
     const API_URL = "https://onrender.com";
-    const tg = window.Telegram.WebApp;
-    tg.expand();
-    const userId = tg.initDataUnsafe?.user?.id || 5671990652;
+    const tg = window.Telegram?.WebApp;
+    if (tg) tg.expand();
+    const userId = tg?.initDataUnsafe?.user?.id || 5671990652;
     document.getElementById("uid").innerText = "ID: " + userId;
 
     let selectedBet = 10;
@@ -91,28 +91,32 @@
     }
 
     async function joinGame() {
-      const res = await fetch(API_URL + "/api/join", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: userId, bet: selectedBet, card_id: selectedCard })
-      });
-      const data = await res.json();
-      if (!data.ok) {
-        alert(data.msg);
-        return;
+      try {
+        const res = await fetch(API_URL + "/api/join", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: userId, bet: selectedBet, card_id: selectedCard })
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          alert(data.msg);
+          return;
+        }
+        joined = true;
+        myNumbers = generateCard(selectedCard);
+        const board = document.getElementById("bingo-board");
+        board.innerHTML = "";
+        myNumbers.forEach((n, idx) => {
+          let cell = document.createElement("div");
+          cell.className = "cell" + (idx === 12 ? " marked" : "");
+          cell.innerText = idx === 12 ? "FREE" : n;
+          cell.onclick = () => cell.classList.toggle("marked");
+          board.appendChild(cell);
+        });
+        alert("✅ ካርቴላ #" + selectedCard + " ተመዝግቧል! ሰዓቱ ሲያልቅ ጨዋታው ይጀምራል።");
+      } catch (e) {
+        alert("ሰርቨሩ እየተነሳ ነው፣ 10 ሰከንድ ቆይተው ይሞክሩ።");
       }
-      joined = true;
-      myNumbers = generateCard(selectedCard);
-      const board = document.getElementById("bingo-board");
-      board.innerHTML = "";
-      myNumbers.forEach((n, idx) => {
-        let cell = document.createElement("div");
-        cell.className = "cell" + (idx === 12 ? " marked" : "");
-        cell.innerText = idx === 12 ? "FREE" : n;
-        cell.onclick = () => cell.classList.toggle("marked");
-        board.appendChild(cell);
-      });
-      alert("✅ ካርቴላ #" + selectedCard + " ተመዝግቧል! ሰዓቱ ሲያልቅ ጨዋታው ይጀምራል።");
     }
 
     async function claimBingo() {
